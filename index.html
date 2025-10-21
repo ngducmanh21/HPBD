@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chúc Mừng Sinh Nhật Mạnh</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Dancing+Script:wght@700&display=swap');
+        
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .title-font {
+            font-family: 'Dancing Script', cursive;
+        }
+        
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #f00;
+            opacity: 0;
+        }
+        
+        .wheel-container {
+            position: relative;
+            width: 350px;
+            height: 350px;
+            margin: 0 auto;
+        }
+        
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            border: 10px solid #d4af37;
+            box-shadow: 0 0 30px rgba(0,0,0,0.3);
+            transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+            background: #fff;
+        }
+        
+        .wheel canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        
+        .wheel-pointer {
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 25px solid transparent;
+            border-right: 25px solid transparent;
+            border-top: 50px solid #ff0000;
+            z-index: 10;
+            filter: drop-shadow(0 3px 5px rgba(0,0,0,0.3));
+        }
+        
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        .floating {
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        .qr-code {
+            transition: all 0.5s;
+            transform: scale(0);
+        }
+        
+        .qr-code.show {
+            transform: scale(1);
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .pulse {
+            animation: pulse 2s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="relative overflow-hidden">
+    <!-- Audio Element -->
+    <audio id="birthdaySong" loop>
+        <source src="https://www2.cs.uic.edu/~i101/SoundFiles/HappyBirthday.mid" type="audio/midi">
+    </audio>
+    
+    <!-- Confetti Container -->
+    <div id="confetti-container"></div>
+    
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-8 text-center">
+        <!-- Welcome Screen -->
+        <div id="welcome-screen" class="flex flex-col items-center justify-center min-h-screen">
+            <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-2xl w-full transform transition-all duration-500 hover:scale-105">
+                <h1 class="text-5xl md:text-6xl font-bold mb-6 text-pink-600 title-font">Chúc Mừng Sinh Nhật Mạnh!</h1>
+                <p class="text-xl mb-8 text-gray-700">Nhân dịp sinh nhật của mình, mình có tạo 1 minigame nho nhỏ</p>
+                
+                <div class="floating mb-8">
+                    <i class="fas fa-gift text-6xl text-red-500"></i>
+                </div>
+                
+                <button id="start-btn" class="bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold py-4 px-8 rounded-full text-xl hover:from-purple-600 hover:to-pink-500 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105">
+                    <i class="fas fa-play mr-2"></i> Bắt Đầu Tham Gia
+                </button>
+            </div>
+        </div>
+        
+        <!-- Game Screen (Hidden Initially) -->
+        <div id="game-screen" class="hidden flex-col items-center justify-center min-h-screen">
+            <h2 class="text-4xl font-bold mb-4 text-purple-700 title-font">Vòng Quay May Mắn NDM</h2>
+            <p class="text-xl mb-8 text-gray-700">Hãy quay vòng tròn để test nhân phẩm của mng nha!</p>
+            
+            <div class="wheel-container mb-12">
+                <div class="wheel-pointer"></div>
+                <div id="wheel" class="wheel">
+                    <canvas id="wheelCanvas"></canvas>
+                </div>
+            </div>
+            
+            <button id="spin-btn" class="bg-gradient-to-r from-green-500 to-blue-500 text-white font-bold py-4 px-8 rounded-full text-xl hover:from-blue-500 hover:to-green-500 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105 pulse">
+                <i class="fas fa-redo mr-2"></i> Quay Ngay
+            </button>
+        </div>
+        
+        <!-- Result Screen (Hidden Initially) -->
+        <div id="result-screen" class="hidden flex flex-col items-center justify-center min-h-screen text-center">
+            <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-2xl w-full mx-auto">
+                <h1 class="text-4xl md:text-5xl font-bold mb-6 text-green-600 title-font">Chúc Mừng Bạn!</h1>
+                <p class="text-xl mb-4 text-gray-700">Bạn sẽ được tặng Mạnh số tiền là:</p>
+                <div class="text-5xl font-bold text-yellow-600 mb-8 pulse" id="prize-amount">100,000 VNĐ</div>
+                
+                <p class="text-lg mb-4 text-gray-700">Hãy quét mã QR bên dưới để chuyển khoản cho Mạnh nhé!</p>
+                <p class="text-lg mb-6 text-gray-700 font-bold">Chúc bạn một ngày nhiều năng lượng nhaa hihihihihehehe!!!!</p>
+                
+                <div class="flex justify-center mb-8">
+                    <div class="qr-code p-4 bg-white rounded-lg shadow-md" id="qr-code">
+                        <img src="" alt="QR Code sẽ hiện ở đây" class="mx-auto w-64 h-64">
+                    </div>
+                </div>
+                
+                <div class="flex space-x-4 justify-center flex-wrap gap-4">
+                    <button id="play-again-btn" class="bg-gradient-to-r from-blue-500 to-indigo-500 text-white font-bold py-3 px-6 rounded-full text-lg hover:from-indigo-500 hover:to-blue-500 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105">
+                        <i class="fas fa-redo mr-2"></i> Chơi Lại
+                    </button>
+                    <button id="share-btn" class="bg-gradient-to-r from-green-500 to-teal-500 text-white font-bold py-3 px-6 rounded-full text-lg hover:from-teal-500 hover:to-green-500 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105">
+                        <i class="fas fa-share-alt mr-2"></i> Chia Sẻ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // DOM Elements
+            const welcomeScreen = document.getElementById('welcome-screen');
+            const gameScreen = document.getElementById('game-screen');
+            const resultScreen = document.getElementById('result-screen');
+            const startBtn = document.getElementById('start-btn');
+            const spinBtn = document.getElementById('spin-btn');
+            const playAgainBtn = document.getElementById('play-again-btn');
+            const shareBtn = document.getElementById('share-btn');
+            const wheel = document.getElementById('wheel');
+            const prizeAmount = document.getElementById('prize-amount');
+            const qrCode = document.getElementById('qr-code');
+            const birthdaySong = document.getElementById('birthdaySong');
+            const confettiContainer = document.getElementById('confetti-container');
+            
+            // Game variables
+            let isSpinning = false;
+            let currentPrize = 0;
+            let currentRotation = 0;
+            const prizes = [5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 200, 500];
+            
+            // Initialize the wheel with canvas
+            function initWheel() {
+                const canvas = document.getElementById('wheelCanvas');
+                canvas.width = 330;
+                canvas.height = 330;
+                
+                const ctx = canvas.getContext('2d');
+                const centerX = canvas.width / 2;
+                const centerY = canvas.height / 2;
+                const radius = 155;
+                const numSections = prizes.length;
+                const sectionAngle = (2 * Math.PI) / numSections;
+                
+                // Draw each section
+                for (let i = 0; i < numSections; i++) {
+                    const startAngle = i * sectionAngle - Math.PI / 2;
+                    const endAngle = startAngle + sectionAngle;
+                    
+                    // Draw pie slice
+                    ctx.beginPath();
+                    ctx.moveTo(centerX, centerY);
+                    ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                    ctx.closePath();
+                    
+                    // Fill with color
+                    ctx.fillStyle = getColor(i);
+                    ctx.fill();
+                    
+                    // Border
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                    
+                    // Draw text
+                    ctx.save();
+                    ctx.translate(centerX, centerY);
+                    ctx.rotate(startAngle + sectionAngle / 2);
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold 16px Montserrat';
+                    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                    ctx.shadowBlur = 3;
+                    ctx.shadowOffsetX = 1;
+                    ctx.shadowOffsetY = 1;
+                    ctx.fillText(`${prizes[i]}K`, radius * 0.65, 5);
+                    ctx.restore();
+                }
+                
+                // Draw center circle
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, 30, 0, 2 * Math.PI);
+                ctx.fillStyle = '#d4af37';
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+            }
+            
+            // Get color for sections
+            function getColor(index) {
+                const colors = [
+                    '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', 
+                    '#9966FF', '#FF9F40', '#8AC24A', '#607D8B',
+                    '#E91E63', '#00BCD4', '#CDDC39', '#FF5722',
+                    '#3F51B5', '#FFC107', '#795548'
+                ];
+                return colors[index % colors.length];
+            }
+            
+            // Create confetti effect
+            function createConfetti() {
+                for (let i = 0; i < 150; i++) {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + 'vw';
+                    confetti.style.backgroundColor = getColor(Math.floor(Math.random() * 15));
+                    confetti.style.transform = `rotate(${Math.random() * 360}deg)`;
+                    confetti.style.width = Math.random() * 10 + 5 + 'px';
+                    confetti.style.height = Math.random() * 10 + 5 + 'px';
+                    
+                    confettiContainer.appendChild(confetti);
+                    
+                    setTimeout(() => {
+                        confetti.style.opacity = '1';
+                        confetti.style.top = '-10px';
+                        confetti.style.transform = `rotate(${Math.random() * 360}deg) translateY(${Math.random() * 100 + 100}vh)`;
+                        confetti.style.transition = `all ${Math.random() * 3 + 2}s ease-out`;
+                        
+                        setTimeout(() => {
+                            confetti.remove();
+                        }, 5000);
+                    }, i * 10);
+                }
+            }
+            
+            // Spin the wheel - FIXED VERSION
+            function spinWheel() {
+                if (isSpinning) return;
+                isSpinning = true;
+                spinBtn.disabled = true;
+                spinBtn.classList.remove('pulse');
+                
+                // Select winning prize randomly
+                const winningIndex = Math.floor(Math.random() * prizes.length);
+                currentPrize = prizes[winningIndex];
+                
+                // Calculate angle
+                const sectionAngle = 360 / prizes.length;
+                
+                // Pointer is at top (0 degrees), rotate counter-clockwise
+                // to position the winning section under the pointer
+                const targetAngle = 360 - (winningIndex * sectionAngle) - (sectionAngle / 2);
+                
+                // Add multiple spins (6-10 full rotations)
+                const spins = 6 + Math.floor(Math.random() * 5);
+                const totalRotation = (spins * 360) + targetAngle;
+                
+                // Apply rotation from current position
+                const newRotation = currentRotation + totalRotation;
+                wheel.style.transform = `rotate(${newRotation}deg)`;
+                currentRotation = newRotation % 360;
+                
+                // Show result after spin completes
+                setTimeout(() => {
+                    isSpinning = false;
+                    spinBtn.disabled = false;
+                    spinBtn.classList.add('pulse');
+                    showResult();
+                }, 4000);
+            }
+            
+            // Show result screen
+            function showResult() {
+                gameScreen.classList.add('hidden');
+                resultScreen.classList.remove('hidden');
+
+                // Set prize amount
+                prizeAmount.textContent = currentPrize.toLocaleString() + ',000 VNĐ';
+
+                // Generate QR code
+                const qrImg = qrCode.querySelector('img');
+                qrImg.src = '';
+                const amountInVND = currentPrize * 1000;
+                
+                // Call VietQR API
+                fetch('https://api.vietqr.io/v2/generate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-client-id': 'de8a0804-a76d-41e5-8ad6-31503ce7d5f4',
+                        'x-api-key': '17c29f09-4ea2-4417-b9c2-7f020d35de42'
+                    },
+                    body: JSON.stringify({
+                        accountNo: "103879668691",
+                        accountName: "NGUYEN DUC MANH",
+                        acqId: 970415,
+                        amount: amountInVND,
+                        addInfo: "Chuc mung sinh nhat Manh",
+                        format: "text",
+                        template: "compact"
+                    })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.data && data.data.qrDataURL) {
+                        qrImg.src = data.data.qrDataURL;
+                    } else if (data.data && data.data.qrCode) {
+                        qrImg.src = data.data.qrCode;
+                    } else {
+                        console.error("QR Data:", data);
+                        qrImg.alt = "Không thể tạo mã QR";
+                    }
+                    qrCode.classList.add('show');
+                })
+                .catch(err => {
+                    console.error("Lỗi khi gọi API VietQR:", err);
+                    qrImg.alt = "Lỗi tạo mã QR";
+                    qrCode.classList.add('show');
+                });
+
+                // Create confetti
+                createConfetti();
+
+                // Play birthday music
+                birthdaySong.play().catch(e => console.log("Audio autoplay blocked:", e));
+            }
+            
+            // Event Listeners
+            startBtn.addEventListener('click', function() {
+                welcomeScreen.classList.add('hidden');
+                gameScreen.classList.remove('hidden');
+                initWheel();
+                birthdaySong.play().catch(e => console.log("Audio autoplay blocked:", e));
+            });
+            
+            spinBtn.addEventListener('click', spinWheel);
+            
+            playAgainBtn.addEventListener('click', function() {
+                resultScreen.classList.add('hidden');
+                gameScreen.classList.remove('hidden');
+                qrCode.classList.remove('show');
+                currentRotation = 0;
+                wheel.style.transition = 'none';
+                wheel.style.transform = 'rotate(0deg)';
+                setTimeout(() => {
+                    wheel.style.transition = 'transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99)';
+                }, 50);
+                initWheel();
+            });
+            
+            shareBtn.addEventListener('click', function() {
+                if (navigator.share) {
+                    navigator.share({
+                        title: 'Chúc mừng sinh nhật Mạnh!',
+                        text: `Tôi vừa quay được ${currentPrize}K VNĐ!`,
+                        url: window.location.href
+                    }).catch(err => console.log('Share error:', err));
+                } else {
+                    const shareText = `Tôi vừa quay được ${currentPrize}K VNĐ trong game sinh nhật của Mạnh!`;
+                    navigator.clipboard.writeText(shareText + ' ' + window.location.href)
+                        .then(() => alert('Đã copy link chia sẻ!'))
+                        .catch(() => alert('Trình duyệt không hỗ trợ chia sẻ!'));
+                }
+            });
+        });
+    </script>
+</body>
+</html>
